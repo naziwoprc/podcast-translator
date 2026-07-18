@@ -18,7 +18,7 @@
 
 ```bash
 git clone [https://github.com/naziwoprc/podcast-translator.git](https://github.com/naziwoprc/podcast-translator.git)
-cd podcast-translator
+cd podcast-translator ` ``` `
 
 یک محیط مجازی (Virtual Environment) بسازید و آن را فعال کنید:
 python -m venv .venv
