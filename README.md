@@ -1,22 +1,23 @@
-# 🎙️ AI Podcast Translator (English → Persian)
+# 🎧 AI Podcast Translator (English → Persian)
 
-A simple Python project that translates podcast transcripts from **English to Persian (Farsi)** using the **NVIDIA AI API** with the **Llama 3.1 70B Instruct** model.
+Translate podcast transcript segments from **English to Persian (Farsi)** using the **NVIDIA AI API** powered by **Meta Llama 3.1 70B Instruct**.
 
-The project reads podcast transcript segments, sends each line to the NVIDIA API, and generates fluent Persian translations, storing the results in a Pandas DataFrame.
+This project demonstrates how to integrate a Large Language Model (LLM) into a Python application to automatically translate podcast transcripts while preserving a clean and extensible workflow.
 
 ---
 
 ## ✨ Features
 
-* Translate podcast transcript segments into natural Persian.
-* Uses **Meta Llama 3.1 70B Instruct** through the NVIDIA API.
-* Secure API key management using `.env`.
-* Organizes transcript data with **Pandas**.
-* Easy to extend for larger transcripts or subtitle files.
+* 🌍 Translate podcast transcripts from English to Persian
+* 🤖 Powered by NVIDIA AI API (Meta Llama 3.1 70B Instruct)
+* 🔐 Secure API key management with `.env`
+* 📊 Store transcript data using Pandas DataFrames
+* ⚡ Simple and lightweight Python implementation
+* 🔄 Easily extendable for larger datasets or subtitle files
 
 ---
 
-## 🛠 Technologies
+## 🛠 Tech Stack
 
 * Python 3
 * Pandas
@@ -31,52 +32,43 @@ The project reads podcast transcript segments, sends each line to the NVIDIA API
 
 ```text
 podcast-translator/
-│
 ├── main.py
-├── .env
-├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
 ---
 
-## ⚙️ Installation
+## 🚀 Getting Started
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/naziwoprc/podcast-translator.git
-
 cd podcast-translator
 ```
 
-Install dependencies:
+### 2. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install pandas requests python-dotenv
 ```
 
----
-
-## 🔑 Environment Variables
-
-Create a `.env` file in the project root:
+### 3. Create a `.env` file
 
 ```env
 NVIDIA_API_KEY=your_api_key_here
 ```
 
----
-
-## ▶️ Usage
-
-Run the script:
+### 4. Run the project
 
 ```bash
 python main.py
 ```
 
-Example input:
+---
+
+## 📥 Example Input
 
 ```python
 podcast_chunks = [
@@ -84,45 +76,58 @@ podcast_chunks = [
         "start": "00:00",
         "end": "06:25",
         "text": "Metallica - Nothing Else Matters"
+    },
+    {
+        "start": "00:00",
+        "end": "02:47",
+        "text": "System Of A Down - Lonely Day"
     }
 ]
 ```
 
-Example output:
+---
 
-| Start | End   | Original                         | Persian Translation                 |
-| ----- | ----- | -------------------------------- | ----------------------------------- |
-| 00:00 | 06:25 | Metallica - Nothing Else Matters | متالیکا - هیچ چیز دیگری اهمیت ندارد |
+## 📤 Example Output
+
+```text
+start    end                              text                         translation
+00:00   06:25   Metallica - Nothing Else Matters     متالیکا - هیچ چیز دیگری اهمیت ندارد
+00:00   02:47   System Of A Down - Lonely Day         روزی تنها
+```
 
 ---
 
-## 🔄 How It Works
+## ⚙️ How It Works
 
-1. Load podcast transcript segments.
+1. Load podcast transcript segments into a Pandas DataFrame.
 2. Read the NVIDIA API key from the `.env` file.
-3. Send each transcript line to the NVIDIA Llama model.
-4. Receive a fluent Persian translation.
-5. Store the translated text in a Pandas DataFrame.
+3. Send each transcript line to the NVIDIA AI API.
+4. Generate a fluent Persian translation using Meta Llama 3.1 70B Instruct.
+5. Store the translated results in a new DataFrame column.
+6. Display or export the translated data.
 
 ---
 
-## 🚀 Possible Improvements
+## 🚀 Future Improvements
 
-* Support full subtitle files (`.srt`)
+* Support `.srt` subtitle files
 * Export translations to CSV or Excel
-* Batch translation for long podcasts
-* Add a Streamlit web interface
-* Preserve timestamps in subtitle output
-* Support multiple target languages
-
----
-
-## 📄 License
-
-This project is available under the MIT License.
+* Batch processing for long podcasts
+* Streamlit web interface
+* Multi-language translation support
+* Translation progress indicator
+* Error handling and retry mechanism
 
 ---
 
 ## 🤝 Contributing
 
-Contributions, suggestions, and improvements are welcome. Feel free to open an issue or submit a pull request.
+Contributions, issues, and feature requests are always welcome.
+
+If you'd like to improve this project, feel free to fork the repository and submit a pull request.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License.
