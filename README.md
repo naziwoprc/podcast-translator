@@ -45,7 +45,7 @@ podcast-translator/
 Clone the repository:
 
 ```bash
-git clone https://github.com/your-username/podcast-translator.git
+git clone https://github.com/naziwoprc/podcast-translator.git
 
 cd podcast-translator
 ```
