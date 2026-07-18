@@ -1,54 +1,128 @@
-# 🎧 AI Podcast & Lyrics Translator
+# 🎙️ AI Podcast Translator (English → Persian)
 
-یک ابزار پایتونی هوشمند و کاربردی برای پردازش، سازماندهی و ترجمه خودکار خطوط پادکست‌ها یا متن ترانه‌ها (Lyrics) به زبان فارسی با استفاده از دیتامدل‌های قدرتمند هوش مصنوعی.
+A simple Python project that translates podcast transcripts from **English to Persian (Farsi)** using the **NVIDIA AI API** with the **Llama 3.1 70B Instruct** model.
 
----
-
-## 🚀 ویژگی‌های کلیدی
-- 📊 **مدیریت هوشمند داده‌ها:** استفاده از کتابخانه **Pandas** برای ساختاردهی به زمان‌بندی (Start/End) و متون.
-- 🤖 **ترجمه با هوش مصنوعی لاما:** اتصال به API انویدیا برای به‌کارگیری مدل قدرتمند `meta/llama-3.1-70b-instruct`.
-- 🔒 **امنیت بالا:** جداسازی کامل کلیدهای امنیتی (API Keys) از کدهای اصلی با استفاده از فایل `.env`.
-- ⚡ **توسعه‌پذیر:** قابلیت اعمال توابع شرطی و فیلترهای دلخواه روی ردیف‌های جدول با متد `.apply()`.
+The project reads podcast transcript segments, sends each line to the NVIDIA API, and generates fluent Persian translations, storing the results in a Pandas DataFrame.
 
 ---
 
-## 🛠 پیش‌نیازها و نصب
+## ✨ Features
 
-ابتدا پروژه را کلون کنید و به پوشه آن بروید:
+* Translate podcast transcript segments into natural Persian.
+* Uses **Meta Llama 3.1 70B Instruct** through the NVIDIA API.
+* Secure API key management using `.env`.
+* Organizes transcript data with **Pandas**.
+* Easy to extend for larger transcripts or subtitle files.
 
+---
 
-git clone [https://github.com/naziwoprc/podcast-translator.git](https://github.com/naziwoprc/podcast-translator.git)
-cd podcast-translator 
+## 🛠 Technologies
 
-یک محیط مجازی (Virtual Environment) بسازید و آن را فعال کنید:
-python -m venv .venv
-# در ویندوز:
-.venv\Scripts\activate
-# در مک یا لینوکس:
-source .venv/bin/activate
+* Python 3
+* Pandas
+* Requests
+* python-dotenv
+* NVIDIA AI API
+* Meta Llama 3.1 70B Instruct
 
-کتابخانه‌های مورد نیاز را با استفاده از میرورهای سریع نصب کنید:
-pip install pandas requests python-dotenv
-🔑 تنظیمات امنیتی (Environment Variables)
-یک فایل به نام .env در ریشه اصلی پروژه بسازید و کلید API انویدیا خود را در آن قرار دهید:
-NVIDIA_API_KEY=your_nvidia_api_key_here
-⚠️ توجه: فایل .env به صورت خودکار توسط فایل .gitignore فیلتر شده و روی مخزن گیت‌هاب شما آپلود نخواهد شد تا امنیت کلید شما حفظ شود.
+---
 
-💻 نحوه اجرا
-برای اجرای پروژه و دیدن خروجی ترجمه در ترمینال، دستور زیر را ران کنید:
+## 📂 Project Structure
+
+```text
+podcast-translator/
+│
+├── main.py
+├── .env
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## ⚙️ Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/your-username/podcast-translator.git
+
+cd podcast-translator
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## 🔑 Environment Variables
+
+Create a `.env` file in the project root:
+
+```env
+NVIDIA_API_KEY=your_api_key_here
+```
+
+---
+
+## ▶️ Usage
+
+Run the script:
+
+```bash
 python main.py
-نمونه خروجی جدول پانداس (DataFrame):
-start    end                                              text                                 translation
-0  00:00  06:25  Metallica - Nothing Else Matters (Traduction f...  متالیکا - هیچ چیز دیگر مهم نیست (ترجمه به فران...
-1  00:00  02:47             System of a down - Lonely day (lyrics)           سیستم آف ا داون - روز تنهایی (متن ترانه)
+```
 
-🛠 تکنولوژی‌های استفاده شده
-Python 3.x
+Example input:
 
-Pandas (مدیریت و مهندسی داده‌ها)
+```python
+podcast_chunks = [
+    {
+        "start": "00:00",
+        "end": "06:25",
+        "text": "Metallica - Nothing Else Matters"
+    }
+]
+```
 
-Requests (ارتباط با API انویدیا)
+Example output:
 
-Python-dotenv (مدیریت امن متغیرهای محیطی)
+| Start | End   | Original                         | Persian Translation                 |
+| ----- | ----- | -------------------------------- | ----------------------------------- |
+| 00:00 | 06:25 | Metallica - Nothing Else Matters | متالیکا - هیچ چیز دیگری اهمیت ندارد |
 
-Nvidia API / Llama 3.1 (موتور هوش مصنوعی ترجمه)
+---
+
+## 🔄 How It Works
+
+1. Load podcast transcript segments.
+2. Read the NVIDIA API key from the `.env` file.
+3. Send each transcript line to the NVIDIA Llama model.
+4. Receive a fluent Persian translation.
+5. Store the translated text in a Pandas DataFrame.
+
+---
+
+## 🚀 Possible Improvements
+
+* Support full subtitle files (`.srt`)
+* Export translations to CSV or Excel
+* Batch translation for long podcasts
+* Add a Streamlit web interface
+* Preserve timestamps in subtitle output
+* Support multiple target languages
+
+---
+
+## 📄 License
+
+This project is available under the MIT License.
+
+---
+
+## 🤝 Contributing
+
+Contributions, suggestions, and improvements are welcome. Feel free to open an issue or submit a pull request.
