@@ -1,3 +1,26 @@
+# Environment
 .env
+
+# Virtual environments
 .venv/
+venv/
+env/
+
+# Python cache
 __pycache__/
+*.py[cod]
+
+# IDEs
+.vscode/
+.idea/
+
+# Generated files
+*.mp3
+*.wav
+*.m4a
+*.csv
+*.xlsx
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
