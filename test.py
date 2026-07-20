@@ -20,3 +20,4 @@ df['translation'] = df['text'].apply(My_first_translator)
 
 print("--- جدول نهایی با فیلتر شرطی ---")
 print(df)
+

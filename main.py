@@ -89,6 +89,13 @@ def translate_bulk(english_lines):
     except Exception as e:
         return ["Connection Error"] * len(english_lines)
     
+def get_output_filename():
+            filename = input("Enter the name of the CSV file to save (e.g., translated_podcast.csv): ").strip()
+            if not filename:
+                filename = "translated_podcast.csv"
+            if not filename.endswith('.csv'):
+                filename += '.csv'
+            return filename    
 # The main body
 if __name__ == "__main__":
     print('--- start of the podcast translator project ---')
@@ -105,7 +112,7 @@ if __name__ == "__main__":
         df = pd.DataFrame(chunks)
 
         # translation (اصلاح شده به صورت دسته‌ای)
-        print('--- start translation \n')
+        print("\nTranslating...")
         
         english_list = df['text'].tolist()
         translated_list = translate_bulk(english_list)
@@ -116,6 +123,13 @@ if __name__ == "__main__":
         
         df['translation'] = translated_list[:len(english_list)]
 
+        
+
+        filename = get_output_filename()
+        
+        df.to_csv(filename, index=False, encoding='utf-8-sig')  # Save to CSV
+        
+        print(f"--- Translated podcast saved to {filename} ---")
         # output
         print("\n --- جدول نهایی پروژه ---")
         pd.set_option('display.max_colwidth', None)  
