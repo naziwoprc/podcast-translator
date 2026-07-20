@@ -8,23 +8,24 @@ This project demonstrates how to integrate a Large Language Model (LLM) into a P
 
 ## ✨ Features
 
-* 🌍 Translate podcast transcripts from English to Persian
-* 🤖 Powered by NVIDIA AI API (Meta Llama 3.1 70B Instruct)
-* 🔐 Secure API key management with `.env`
-* 📊 Store transcript data using Pandas DataFrames
-* ⚡ Simple and lightweight Python implementation
-* 🔄 Easily extendable for larger datasets or subtitle files
+## Features
+
+- Download podcast audio from YouTube
+- Speech-to-text transcription using OpenAI Whisper
+- Persian translation using NVIDIA API (Llama 3.1)
+- Export translated transcript to CSV
+- Environment variable support for API key and FFmpeg
 
 ---
 
 ## 🛠 Tech Stack
 
-* Python 3
-* Pandas
-* Requests
-* python-dotenv
-* NVIDIA AI API
-* Meta Llama 3.1 70B Instruct
+- Python 3
+- Pandas
+- Requests
+- python-dotenv
+- NVIDIA AI API
+- Meta Llama 3.1 70B Instruct
 
 ---
 
@@ -110,13 +111,13 @@ start    end                              text                         translati
 
 ## 🚀 Future Improvements
 
-* Support `.srt` subtitle files
-* Export translations to CSV or Excel
-* Batch processing for long podcasts
-* Streamlit web interface
-* Multi-language translation support
-* Translation progress indicator
-* Error handling and retry mechanism
+- Support `.srt` subtitle files
+- Export translations to CSV or Excel
+- Batch processing for long podcasts
+- Streamlit web interface
+- Multi-language translation support
+- Translation progress indicator
+- Error handling and retry mechanism
 
 ---
 
