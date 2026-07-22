@@ -134,6 +134,7 @@ def get_output_filename():
 if __name__ == "__main__":
     print('--- start of the podcast translator project ---')
     url = input("Enter the URL of the podcast: ")
+    audio_path = None  # Initialize audio_path to None
 
     try:
         # Download the audio
@@ -176,9 +177,14 @@ if __name__ == "__main__":
         pd.set_option('display.width', 1000)
         print(df)
         
-        # clean up
-        if os.path.exists(audio_path):
-            os.remove(audio_path)
+        
+        
           
     except Exception as e:
         print(f"Error: {e}")
+
+    finally:
+        # clean up
+        if audio_path and os.path.exists(audio_path):
+            os.remove(audio_path)    
+            print(f"--- Cleaned up: {audio_path} ---")
