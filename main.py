@@ -5,6 +5,7 @@ import pandas as pd
 from dotenv import load_dotenv
 import whisper
 import yt_dlp
+import time
 
 load_dotenv()
 
@@ -96,6 +97,7 @@ headers = {
 }    
 
 def translate_bulk(english_lines):
+    response = None  # Initialize response to None
     print(f'--- Sending {len(english_lines)} lines to Llama at once... \n')
     
     
@@ -111,19 +113,32 @@ def translate_bulk(english_lines):
         'temperature': 0.2,
         'max_tokens': 4000  
     }
+
+    for attempt in range(3):  # Retry up to 3 times
     
-    try:
-        response = requests.post(URL, headers=headers, json=payload)
-        if response.status_code == 200:
-            result_json = response.json()
-            translated_text = result_json['choices'][0]['message']['content'].strip()
+        try:
+            response = requests.post(URL, headers=headers, json=payload, timeout=30)  # Set a timeout for the request
+            if response.status_code == 200:
+                result_json = response.json()
+                translated_text = result_json['choices'][0]['message']['content'].strip()
             
-            return translated_text.split('\n')
-        else:
-            print(f"API Error: {response.status_code}")
-            return [f"Error: {response.status_code}"] * len(english_lines)
-    except Exception as e:
-        return ["Connection Error"] * len(english_lines)
+                return translated_text.split('\n')
+            else:
+                print(f"Attempt {attempt + 1}: Status {response.status_code}")
+                if attempt < 2:
+                    time.sleep(2)  # Wait before retrying
+                    
+                
+        except Exception as e:
+            print(f"Attempt {attempt + 1}: Error: {e}")
+            if attempt < 2:
+                time.sleep(2)  # Wait before retrying
+                continue
+                
+    if response is not None:
+        return [f"API Error: {response.status_code}"] * len(english_lines)
+    else:
+        return ["[ترجمه نشده]"] * len(english_lines)
     
 def get_output_filename():
     filename = input("Enter file name base: ").strip()
