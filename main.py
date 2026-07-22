@@ -186,5 +186,8 @@ if __name__ == "__main__":
     finally:
         # clean up
         if audio_path and os.path.exists(audio_path):
-            os.remove(audio_path)    
-            print(f"--- Cleaned up: {audio_path} ---")
+            try:
+                os.remove(audio_path)
+                print(f"--- Cleaned up: {audio_path} ---")
+            except OSError as e:
+                print(f"Cleanup failed: {e}")
