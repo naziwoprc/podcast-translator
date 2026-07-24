@@ -24,3 +24,5 @@ __pycache__/
 # macOS / Windows
 .DS_Store
 Thumbs.db
+
+podcast_translator.log

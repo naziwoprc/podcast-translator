@@ -1,10 +1,21 @@
 import os
-
+import logging
 import requests
 import pandas as pd
 from dotenv import load_dotenv
 import whisper
 import yt_dlp
+import time
+import re
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler("podcast_translator.log"),
+        logging.StreamHandler(),
+    ],
+)
 
 load_dotenv()
 
@@ -12,134 +23,191 @@ FFMPEG_PATH = os.getenv("FFMPEG_PATH")
 if FFMPEG_PATH:
     os.environ["PATH"] += os.path.pathsep + FFMPEG_PATH
 
-# taking the audio from the source
+
 def download_audio(youtube_url):
-    print('--- start download audio \n')
+    logging.info("--- start download audio ---")
     ydl_opts = {
-        'format': 'bestaudio/best',
-        'outtmpl': 'podcast_audio.%(ext)s',
-        'nocheckcertificate': True,
-        'ffmpeg_location': FFMPEG_PATH,
-        'postprocessors': [{
-            'key': 'FFmpegExtractAudio',
-            'preferredcodec': 'mp3',
-            'preferredquality': '192'
-        }],
+        "format": "bestaudio/best",
+        "outtmpl": "podcast_audio.%(ext)s",
+        "nocheckcertificate": True,
+        "ffmpeg_location": FFMPEG_PATH,
+        "postprocessors": [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": "192",
+            }
+        ],
     }
-    
+
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([youtube_url])
-    print('--- end download audio \n')
-    return 'podcast_audio.mp3'
+    logging.info("--- end download audio ---")
+    return "podcast_audio.mp3"
+
 
 def transcribe_audio(audio_file):
-    print('--- start transcribe audio \n')
-    model = whisper.load_model('base')
+    logging.info("--- start transcribe audio ---")
+    model = whisper.load_model("base")
     result = model.transcribe(audio_file)
 
     chunks = []
-    for segment in result['segments']:
-        
-        start_min = int(segment['start'] // 60)
-        start_sec = int(segment['start'] % 60)
-        start_time = f"{start_min:02d}:{start_sec:02d}"
-
-        chunks.append({
-            'start': start_time,
-            'text': segment['text'].strip()
-        })
+    for segment in result["segments"]:
+        chunks.append(
+            {
+                "start": segment["start"],
+                "end": segment["end"],
+                "text": segment["text"].strip(),
+            }
+        )
     return chunks
 
-# translation with the help of llama model
+
+def format_timestamp(sec):
+    hours = int(sec // 3600)
+    minutes = int((sec % 3600) // 60)
+    seconds_time = int(sec % 60)
+    milliseconds = int((sec - int(sec)) * 1000)
+    return f"{hours:02}:{minutes:02}:{seconds_time:02},{milliseconds:03}"
+
+
+def export_to_srt(df, output_file):
+    with open(output_file, "w", encoding="utf-8") as f:
+        for index, row in df.iterrows():
+            subtitle_number = index + 1
+            start_time = format_timestamp(row["start"])
+            end_time = format_timestamp(row["end"])
+
+            f.write(f"{subtitle_number}\n")
+            f.write(f"{start_time} --> {end_time}\n")
+
+            translation = row.get("translation", "").strip()
+            if translation:
+                f.write(f"{translation}\n")
+            else:
+                f.write("[ترجمه نشده]\n")
+
+            f.write("\n")
+
+
 API_KEY = os.getenv("NVIDIA_API_KEY")
 URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
-headers = {
-    "Authorization": f"Bearer {API_KEY}",
-    "Content-Type": "application/json"
-}    
+headers = {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
+
 
 def translate_bulk(english_lines):
-    print(f'--- Sending {len(english_lines)} lines to Llama at once... \n')
-    
-    
+    response = None
+    logging.info(f"--- Sending {len(english_lines)} lines to Llama ---")
+
+    numbered_lines = "\n".join(f"{i+1}. {line}" for i, line in enumerate(english_lines))
     prompt = (
-        "You are a fluent Persian translator. Translate the following podcast/lyrics lines into natural Persian. "
-        "Keep the exact same number of lines. Do not add explanations. "
-        "Here is the text:\n" + "\n".join(english_lines)
+        "You are a fluent Persian translator. "
+        "Translate EACH line separately into Persian. "
+        "Return EXACTLY one translation per line, numbered the same way. "
+        "Format: '1. [translation]' then newline, then '2. [translation]', etc. "
+        "Do NOT combine lines. Do NOT add extra text. "
+        "Here is the text:\n" + numbered_lines
     )
 
     payload = {
-        'model': 'meta/llama-3.1-70b-instruct',
-        'messages': [{'role': 'user', 'content': prompt}],
-        'temperature': 0.2,
-        'max_tokens': 4000  
+        "model": "meta/llama-3.1-70b-instruct",
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.2,
+        "max_tokens": 4000,
     }
-    
-    try:
-        response = requests.post(URL, headers=headers, json=payload)
-        if response.status_code == 200:
-            result_json = response.json()
-            translated_text = result_json['choices'][0]['message']['content'].strip()
-            
-            return translated_text.split('\n')
-        else:
-            print(f"API Error: {response.status_code}")
-            return [f"Error: {response.status_code}"] * len(english_lines)
-    except Exception as e:
-        return ["Connection Error"] * len(english_lines)
-    
+
+    for attempt in range(3):
+        try:
+            response = requests.post(URL, headers=headers, json=payload, timeout=60)
+            if response.status_code == 200:
+                translated_text = response.json()["choices"][0]["message"][
+                    "content"
+                ].strip()
+
+                raw_lines = re.split(r"\r?\n|\r", translated_text)
+                raw_lines = [line.strip() for line in raw_lines if line.strip()]
+
+                parsed = []
+                for line in raw_lines:
+                    match = re.match(r"^\d+\.\s*(.*)$", line)
+                    if match:
+                        parsed.append(match.group(1).strip())
+                    else:
+                        parsed.append(line.strip())
+
+                if len(parsed) == len(english_lines):
+                    logging.info("Translation successful.")
+                    return parsed
+                else:
+                    logging.warning(
+                        f"Line count mismatch: expected {len(english_lines)}, got {len(parsed)}"
+                    )
+                    if len(parsed) < len(english_lines):
+                        parsed += ["[ترجمه نشده]"] * (len(english_lines) - len(parsed))
+                    else:
+                        parsed = parsed[: len(english_lines)]
+                    return parsed
+
+            else:
+                logging.warning(f"Attempt {attempt + 1}: Status {response.status_code}")
+                if attempt < 2:
+                    time.sleep(2)
+
+        except Exception as e:
+            status = response.status_code if response else "No Response"
+            logging.warning(f"Attempt {attempt + 1}/3 failed ({status}): {e}")
+            if attempt < 2:
+                time.sleep(2)
+
+    logging.error("Translation failed after 3 attempts.")
+    return ["[ترجمه نشده]"] * len(english_lines)
+
+
 def get_output_filename():
-            filename = input("Enter the name of the CSV file to save (e.g., translated_podcast.csv): ").strip()
-            if not filename:
-                filename = "translated_podcast.csv"
-            if not filename.endswith('.csv'):
-                filename += '.csv'
-            return filename    
-# The main body
+    filename = input("Enter file name base: ").strip()
+    if not filename:
+        filename = "translated_podcast"
+    return filename
+
+
 if __name__ == "__main__":
-    print('--- start of the podcast translator project ---')
+    logging.info("--- start of the podcast translator project ---")
     url = input("Enter the URL of the podcast: ")
+    audio_path = None
 
     try:
-        # Download the audio
         audio_path = download_audio(url)
-
-        # Transcribe the audio
         chunks = transcribe_audio(audio_path)
-
-        # pandas 
         df = pd.DataFrame(chunks)
 
-        # translation (اصلاح شده به صورت دسته‌ای)
-        print("\nTranslating...")
-        
-        english_list = df['text'].tolist()
+        logging.info("Starting translation...")
+        english_list = df["text"].tolist()
         translated_list = translate_bulk(english_list)
-        
-        # if the number of translated lines is less than the number of original lines
+
         if len(translated_list) < len(english_list):
             translated_list += [""] * (len(english_list) - len(translated_list))
-        
-        df['translation'] = translated_list[:len(english_list)]
 
-        
+        df["translation"] = translated_list[: len(english_list)]
 
         filename = get_output_filename()
-        
-        df.to_csv(filename, index=False, encoding='utf-8-sig')  # Save to CSV
-        
-        print(f"--- Translated podcast saved to {filename} ---")
-        # output
-        print("\n --- جدول نهایی پروژه ---")
-        pd.set_option('display.max_colwidth', None)  
-        pd.set_option('display.max_columns', None)   
-        pd.set_option('display.width', 1000)
-        print(df)
-        
-        # clean up
-        if os.path.exists(audio_path):
-            os.remove(audio_path)
-          
-    except Exception as e:
-        print(f"Error: {e}")
+        file_csv = filename + ".csv"
+        file_srt = filename + ".srt"
+
+        df.to_csv(file_csv, index=False, encoding="utf-8-sig")
+        export_to_srt(df, file_srt)
+
+        logging.info(f"Saved: {file_csv} and {file_srt}")
+
+    except Exception:
+        logging.exception("Unexpected error")
+
+    finally:
+        if audio_path and os.path.exists(audio_path):
+            try:
+                os.remove(audio_path)
+                logging.info(f"Cleaned up: {audio_path}")
+            except OSError as e:
+                logging.error(f"Cleanup failed: {e}")
+
+        logging.info("--- Program finished ---")
