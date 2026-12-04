@@ -40,15 +40,51 @@ def transcribe_audio(audio_file):
     chunks = []
     for segment in result['segments']:
         
-        start_min = int(segment['start'] // 60)
-        start_sec = int(segment['start'] % 60)
-        start_time = f"{start_min:02d}:{start_sec:02d}"
 
         chunks.append({
-            'start': start_time,
+            'start': segment['start'],
+            'end': segment['end'],
             'text': segment['text'].strip()
         })
     return chunks
+
+def format_timestamp(sec):
+    hours = int(sec // 3600)
+    minutes = int((sec % 3600) // 60)
+    seconds_time = int(sec % 60)
+    milliseconds = int((sec - int(sec)) * 1000)
+    return f"{hours:02}:{minutes:02}:{seconds_time:02},{milliseconds:03}"
+
+def export_to_srt(df, output_file):
+    #open the output file
+    with open(output_file, 'w', encoding='utf-8') as f:
+        for index, row in df.iterrows():
+            subtitle_number = index + 1
+            # format start time
+            start_time = format_timestamp(row['start'])
+
+            # format end time  
+            end_time = format_timestamp(row['end'])
+
+            # write subtitle number  
+            f.write(f"{subtitle_number}\n")
+
+            # write time range
+            f.write(f"{start_time} --> {end_time}\n")
+
+            # write the translated text 
+            translation = row.get('translation', '').strip()
+            if translation :
+                f.write(f"{translation}\n")
+            else:
+                f.write("[ترجمه نشده]\n")
+            
+
+            # add a blank line after each subtitle entry  
+            f.write("\n")
+
+
+
 
 # translation with the help of llama model
 API_KEY = os.getenv("NVIDIA_API_KEY")
@@ -90,16 +126,15 @@ def translate_bulk(english_lines):
         return ["Connection Error"] * len(english_lines)
     
 def get_output_filename():
-            filename = input("Enter the name of the CSV file to save (e.g., translated_podcast.csv): ").strip()
-            if not filename:
-                filename = "translated_podcast.csv"
-            if not filename.endswith('.csv'):
-                filename += '.csv'
-            return filename    
+    filename = input("Enter file name base: ").strip()
+    if not filename:
+        filename = "translated_podcast"
+    return filename    
 # The main body
 if __name__ == "__main__":
     print('--- start of the podcast translator project ---')
     url = input("Enter the URL of the podcast: ")
+    audio_path = None  # Initialize audio_path to None
 
     try:
         # Download the audio
@@ -126,10 +161,15 @@ if __name__ == "__main__":
         
 
         filename = get_output_filename()
+        file_csv = filename + ('.csv')
+        file_srt = filename + ('.srt')
         
-        df.to_csv(filename, index=False, encoding='utf-8-sig')  # Save to CSV
         
-        print(f"--- Translated podcast saved to {filename} ---")
+        
+        df.to_csv(file_csv, index=False, encoding='utf-8-sig')  # Save to CSV
+        export_to_srt(df, file_srt)  # Save to SRT
+        
+        print(f"--- Saved: {file_csv} and {file_srt} ---")
         # output
         print("\n --- جدول نهایی پروژه ---")
         pd.set_option('display.max_colwidth', None)  
@@ -137,9 +177,17 @@ if __name__ == "__main__":
         pd.set_option('display.width', 1000)
         print(df)
         
-        # clean up
-        if os.path.exists(audio_path):
-            os.remove(audio_path)
+        
+        
           
     except Exception as e:
         print(f"Error: {e}")
+
+    finally:
+        # clean up
+        if audio_path and os.path.exists(audio_path):
+            try:
+                os.remove(audio_path)
+                print(f"--- Cleaned up: {audio_path} ---")
+            except OSError as e:
+                print(f"Cleanup failed: {e}")
